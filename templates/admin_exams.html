@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex flex-wrap gap-2 mb-4">
+    <a href="{{ url_for('admin_courses') }}" class="btn {{ 'btn-dark' if request.endpoint in ['admin_courses', 'admin_course_add', 'admin_course_edit'] else 'btn-outline-secondary' }}">Manage Courses</a>
+    <a href="{{ url_for('admin_exams') }}" class="btn {{ 'btn-dark' if request.endpoint in ['admin_exams', 'admin_exam_add', 'admin_exam_edit', 'admin_rubrics', 'admin_rubric_add', 'admin_rubric_edit'] else 'btn-outline-secondary' }}">Manage Examinations</a>
+    <a href="{{ url_for('admin_examiners') }}" class="btn {{ 'btn-dark' if request.endpoint == 'admin_examiners' else 'btn-outline-secondary' }}">Manage Examiners</a>
+    <a href="{{ url_for('admin_students') }}" class="btn {{ 'btn-dark' if request.endpoint == 'admin_students' else 'btn-outline-secondary' }}">Students</a>
+    <a href="{{ url_for('admin_slots') }}" class="btn {{ 'btn-dark' if request.endpoint in ['admin_slots', 'admin_change_examiner'] else 'btn-outline-secondary' }}">All Slots</a>
+    <a href="{{ url_for('admin_bookings') }}" class="btn {{ 'btn-dark' if request.endpoint in ['admin_bookings', 'admin_reschedule'] else 'btn-outline-secondary' }}">All Bookings</a>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Manage Examinations</h2>
+    <a href="{{ url_for('admin_exam_add') }}" class="btn btn-primary">+ Add Exam</a>
+</div>
+
+<table class="table table-bordered table-striped">
+    <thead class="table-dark">
+        <tr>
+            <th>Title</th>
+            <th>Course</th>
+            <th>Status</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for exam in exams %}
+        <tr>
+            <td>{{ exam.title }}</td>
+            <td>{{ exam.course.code }}</td>
+            <td><span class="badge bg-info text-dark">{{ exam.status }}</span></td>
+            <td>
+                <a href="{{ url_for('admin_exam_edit', id=exam.id) }}" class="btn btn-sm btn-warning">Edit</a>
+                <a href="{{ url_for('admin_rubrics', exam_id=exam.id) }}" class="btn btn-sm btn-info text-white">Rubrics</a>
+                <form action="{{ url_for('admin_exam_delete', id=exam.id) }}" method="POST" class="d-inline">
+                    <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Delete this exam?')">Delete</button>
+                </form>
+            </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="text-center">No exams found.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

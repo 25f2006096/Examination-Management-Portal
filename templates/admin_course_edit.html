@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row justify-content-center mt-4">
+    <div class="col-md-6">
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
+                <h3 class="mb-4">{{ 'Edit Course' if course else 'Add New Course' }}</h3>
+                <form method="POST">
+                    <div class="mb-3">
+                        <label class="form-label">Course Code</label>
+                        <input type="text" name="code" class="form-control" value="{{ course.code if course else '' }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Course Name</label>
+                        <input type="text" name="name" class="form-control" value="{{ course.name if course else '' }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea name="description" class="form-control">{{ course.description if course else '' }}</textarea>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label">Status</label>
+                        <select name="status" class="form-select">
+                            <option value="Active" {% if course and course.status == 'Active' %}selected{% endif %}>Active</option>
+                            <option value="Inactive" {% if course and course.status == 'Inactive' %}selected{% endif %}>Inactive</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Save Course</button>
+                    <a href="{{ url_for('admin_courses') }}" class="btn btn-link w-100 mt-2">Cancel</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

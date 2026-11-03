@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Rubrics for: {{ exam.title }}</h2>
+    <a href="{{ url_for('admin_rubric_add', exam_id=exam.id) }}" class="btn btn-primary">+ Add Rubric</a>
+</div>
+<table class="table table-bordered">
+    <thead class="table-dark">
+        <tr>
+            <th>Criterion</th>
+            <th>Max Marks</th>
+            <th>Weightage</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for r in exam.rubrics %}
+        <tr>
+            <td>{{ r.criterion }}</td>
+            <td>{{ r.max_marks }}</td>
+            <td>{{ r.weightage }}</td>
+            <td>
+                <a href="{{ url_for('admin_rubric_edit', id=r.id) }}" class="btn btn-sm btn-warning">Edit</a>
+                <form action="{{ url_for('admin_rubric_delete', id=r.id) }}" method="POST" class="d-inline">
+                    <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                </form>
+            </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="text-center">No rubrics added yet.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+<a href="{{ url_for('admin_exams') }}" class="btn btn-secondary">Back to Exams</a>
+{% endblock %}

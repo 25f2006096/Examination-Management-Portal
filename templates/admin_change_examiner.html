@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row justify-content-center mt-4">
+    <div class="col-md-6">
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
+                <h3 class="mb-4">Change Examiner</h3>
+                <p>Current Examiner: <strong>{{ slot.examiner.user.name }}</strong></p>
+                <form method="POST">
+                    <div class="mb-3">
+                        <label>New Examiner</label>
+                        <select name="examiner_profile_id" class="form-select" required>
+                            {% for ex in examiners %}
+                            <option value="{{ ex.id }}">{{ ex.user.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Update Examiner</button>
+                    <a href="{{ url_for('admin_slots') }}" class="btn btn-secondary">Cancel</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

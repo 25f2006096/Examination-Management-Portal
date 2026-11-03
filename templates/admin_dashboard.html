@@ -1,14 +1,63 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="row justify-content-center mt-5">
-    <div class="col-md-8 col-lg-6">
-        <div class="card shadow-sm border-0">
-            <div class="card-body p-5 text-center">
-                <h2 class="mb-3">Admin Dashboard</h2>
-                <p class="lead mb-4">Welcome, <strong>{{ name }}</strong>.</p>
-                <a href="{{ url_for('logout') }}" class="btn btn-outline-danger">Logout</a>
-            </div>
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Admin Dashboard</h2>
+    <a href="{{ url_for('logout') }}" class="btn btn-outline-danger btn-sm">Logout</a>
+</div>
+
+<!-- Navigation Buttons matching the screenshot -->
+<div class="d-flex flex-wrap gap-2 mb-4">
+    <a href="{{ url_for('admin_courses') }}" class="btn btn-outline-secondary">Manage Courses</a>
+    <a href="{{ url_for('admin_exams') }}" class="btn btn-outline-secondary">Manage Examinations</a>
+    <a href="{{ url_for('admin_examiners') }}" class="btn btn-outline-secondary">Manage Examiners</a>
+    <a href="{{ url_for('admin_students') }}" class="btn btn-outline-secondary">Students</a>
+    <a href="{{ url_for('admin_slots') }}" class="btn btn-outline-secondary">All Slots</a>
+    <a href="{{ url_for('admin_bookings') }}" class="btn btn-dark">All Bookings</a>
+</div>
+
+<!-- Stats Grid -->
+<div class="row row-cols-1 row-cols-md-3 g-3">
+    <!-- Courses -->
+    <div class="col">
+        <div class="card shadow-sm border text-center py-4 h-100">
+            <h1 class="fw-bold mb-2">{{ stats.courses }}</h1>
+            <span class="text-muted">Courses</span>
+        </div>
+    </div>
+    <!-- Examinations -->
+    <div class="col">
+        <div class="card shadow-sm border text-center py-4 h-100">
+            <h1 class="fw-bold mb-2">{{ stats.exams }}</h1>
+            <span class="text-muted">Examinations</span>
+        </div>
+    </div>
+    <!-- Examiners -->
+    <div class="col">
+        <div class="card shadow-sm border text-center py-4 h-100">
+            <h1 class="fw-bold mb-2">{{ stats.examiners }}</h1>
+            <span class="text-muted">Examiners</span>
+        </div>
+    </div>
+    <!-- Students -->
+    <div class="col">
+        <div class="card shadow-sm border text-center py-4 h-100">
+            <h1 class="fw-bold mb-2">{{ stats.students }}</h1>
+            <span class="text-muted">Students</span>
+        </div>
+    </div>
+    <!-- Slots -->
+    <div class="col">
+        <div class="card shadow-sm border text-center py-4 h-100">
+            <h1 class="fw-bold mb-2">{{ stats.slots }}</h1>
+            <span class="text-muted">Examination Slots</span>
+        </div>
+    </div>
+    <!-- Bookings -->
+    <div class="col">
+        <div class="card shadow-sm border text-center py-4 h-100">
+            <h1 class="fw-bold mb-2">{{ stats.bookings }}</h1>
+            <span class="text-muted">Bookings</span>
         </div>
     </div>
 </div>

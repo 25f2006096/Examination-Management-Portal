@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex flex-wrap gap-2 mb-4">
+    <a href="{{ url_for('admin_courses') }}" class="btn {{ 'btn-dark' if request.endpoint in ['admin_courses', 'admin_course_add', 'admin_course_edit'] else 'btn-outline-secondary' }}">Manage Courses</a>
+    <a href="{{ url_for('admin_exams') }}" class="btn {{ 'btn-dark' if request.endpoint in ['admin_exams', 'admin_exam_add', 'admin_exam_edit', 'admin_rubrics', 'admin_rubric_add', 'admin_rubric_edit'] else 'btn-outline-secondary' }}">Manage Examinations</a>
+    <a href="{{ url_for('admin_examiners') }}" class="btn {{ 'btn-dark' if request.endpoint == 'admin_examiners' else 'btn-outline-secondary' }}">Manage Examiners</a>
+    <a href="{{ url_for('admin_students') }}" class="btn {{ 'btn-dark' if request.endpoint == 'admin_students' else 'btn-outline-secondary' }}">Students</a>
+    <a href="{{ url_for('admin_slots') }}" class="btn {{ 'btn-dark' if request.endpoint in ['admin_slots', 'admin_change_examiner'] else 'btn-outline-secondary' }}">All Slots</a>
+    <a href="{{ url_for('admin_bookings') }}" class="btn {{ 'btn-dark' if request.endpoint in ['admin_bookings', 'admin_reschedule'] else 'btn-outline-secondary' }}">All Bookings</a>
+</div>
+
+<h2 class="mb-4">View All Slots</h2>
+<table class="table table-bordered">
+    <thead class="table-dark">
+        <tr>
+            <th>Exam</th>
+            <th>Examiner</th>
+            <th>Time</th>
+            <th>Seats</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for slot in slots %}
+        <tr>
+            <td>{{ slot.examination.title }}</td>
+            <td>{{ slot.examiner.user.name }}</td>
+            <td>{{ slot.start_time.strftime('%Y-%m-%d %H:%M') }}</td>
+            <td>{{ slot.available_seats }} / {{ slot.capacity }}</td>
+            <td>
+                <a href="{{ url_for('admin_change_examiner', slot_id=slot.id) }}" class="btn btn-sm btn-warning">Change Examiner</a>
+            </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="text-center">No slots created yet.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

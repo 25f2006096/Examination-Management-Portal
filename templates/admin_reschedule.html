@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row justify-content-center mt-4">
+    <div class="col-md-6">
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
+                <h3 class="mb-4">Reschedule Booking</h3>
+                <p>Student: <strong>{{ booking.student.name }}</strong></p>
+                <p>Current Slot: {{ booking.slot.start_time.strftime('%Y-%m-%d %H:%M') }}</p>
+                <form method="POST">
+                    <div class="mb-3">
+                        <label>Select New Available Slot</label>
+                        <select name="slot_id" class="form-select" required>
+                            {% for s in slots %}
+                            <option value="{{ s.id }}">{{ s.start_time.strftime('%Y-%m-%d %H:%M') }} (Seats: {{ s.available_seats }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Confirm Reschedule</button>
+                    <a href="{{ url_for('admin_bookings') }}" class="btn btn-secondary">Cancel</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

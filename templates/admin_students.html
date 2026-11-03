@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex flex-wrap gap-2 mb-4">
+    <a href="{{ url_for('admin_courses') }}" class="btn {{ 'btn-dark' if request.endpoint in ['admin_courses', 'admin_course_add', 'admin_course_edit'] else 'btn-outline-secondary' }}">Manage Courses</a>
+    <a href="{{ url_for('admin_exams') }}" class="btn {{ 'btn-dark' if request.endpoint in ['admin_exams', 'admin_exam_add', 'admin_exam_edit', 'admin_rubrics', 'admin_rubric_add', 'admin_rubric_edit'] else 'btn-outline-secondary' }}">Manage Examinations</a>
+    <a href="{{ url_for('admin_examiners') }}" class="btn {{ 'btn-dark' if request.endpoint == 'admin_examiners' else 'btn-outline-secondary' }}">Manage Examiners</a>
+    <a href="{{ url_for('admin_students') }}" class="btn {{ 'btn-dark' if request.endpoint == 'admin_students' else 'btn-outline-secondary' }}">Students</a>
+    <a href="{{ url_for('admin_slots') }}" class="btn {{ 'btn-dark' if request.endpoint in ['admin_slots', 'admin_change_examiner'] else 'btn-outline-secondary' }}">All Slots</a>
+    <a href="{{ url_for('admin_bookings') }}" class="btn {{ 'btn-dark' if request.endpoint in ['admin_bookings', 'admin_reschedule'] else 'btn-outline-secondary' }}">All Bookings</a>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Manage Students</h2>
+    <form method="GET" class="d-flex gap-2">
+        <input type="text" name="q" value="{{ query }}" class="form-control" placeholder="Search by name/email...">
+        <button type="submit" class="btn btn-primary">Search</button>
+    </form>
+</div>
+<table class="table table-bordered table-striped">
+    <thead class="table-dark">
+        <tr>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Student No.</th>
+            <th>Department</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for st in students %}
+        <tr>
+            <td>{{ st.name }}</td>
+            <td>{{ st.email }}</td>
+            <td>{{ st.student_profile.student_number or 'N/A' }}</td>
+            <td>{{ st.student_profile.department or 'N/A' }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="text-center">No students found.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

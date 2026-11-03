@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row justify-content-center mt-4">
+    <div class="col-md-6">
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
+                <h3>{{ 'Edit Rubric' if rubric else 'Add Rubric' }}</h3>
+                <form method="POST">
+                    <div class="mb-3">
+                        <label>Criterion Name</label>
+                        <input type="text" name="criterion" class="form-control" value="{{ rubric.criterion if rubric else '' }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label>Description</label>
+                        <textarea name="description" class="form-control">{{ rubric.description if rubric else '' }}</textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label>Max Marks</label>
+                        <input type="number" step="0.1" name="max_marks" class="form-control" value="{{ rubric.max_marks if rubric else '' }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label>Weightage</label>
+                        <input type="number" step="0.1" name="weightage" class="form-control" value="{{ rubric.weightage if rubric else '1.0' }}">
+                    </div>
+                    <button type="submit" class="btn btn-primary">Save Rubric</button>
+                    <a href="{{ url_for('admin_rubrics', exam_id=exam.id) }}" class="btn btn-secondary">Cancel</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
