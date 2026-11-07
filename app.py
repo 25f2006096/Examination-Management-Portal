@@ -1,5 +1,5 @@
 from functools import wraps
-from datetime import datetime
+from datetime import datetime, date
 
 from flask import (
     Flask, flash, redirect, render_template, request, session, url_for
@@ -8,7 +8,7 @@ from flask import (
 from config import Config
 from models import (
     db, User, StudentProfile, ExaminerProfile, 
-    Course, Examination, Slot, Booking, Rubric
+    Course, Examination, Slot, Booking, Rubric, Evaluation, RubricScore
 )
 
 app = Flask(__name__)
@@ -36,7 +36,6 @@ def role_required(role):
 def register_student():
     if "user_id" in session:
         return redirect(url_for("dashboard_redirect"))
-
     if request.method == "POST":
         name = request.form.get("name", "").strip()
         email = request.form.get("email", "").strip().lower()
@@ -65,14 +64,11 @@ def register_student():
         db.session.flush()
 
         profile = StudentProfile(
-            user_id=user.id,
-            student_number=student_number or None,
-            department=department or None,
-            year_of_study=int(year_of_study) if year_of_study.isdigit() else None,
+            user_id=user.id, student_number=student_number or None,
+            department=department or None, year_of_study=int(year_of_study) if year_of_study.isdigit() else None,
         )
         db.session.add(profile)
         db.session.commit()
-
         flash("Registration successful. Please log in.", "success")
         return redirect(url_for("login"))
     return render_template("register_student.html")
@@ -81,7 +77,6 @@ def register_student():
 def register_examiner():
     if "user_id" in session:
         return redirect(url_for("dashboard_redirect"))
-
     if request.method == "POST":
         name = request.form.get("name", "").strip()
         email = request.form.get("email", "").strip().lower()
@@ -106,14 +101,10 @@ def register_examiner():
         db.session.flush()
 
         profile = ExaminerProfile(
-            user_id=user.id,
-            department=department or None,
-            contact=contact or None,
-            approval_status="Pending",
+            user_id=user.id, department=department or None, contact=contact or None, approval_status="Pending",
         )
         db.session.add(profile)
         db.session.commit()
-
         flash("Registration successful. Wait for Admin approval before logging in.", "success")
         return redirect(url_for("login"))
     return render_template("register_examiner.html")
@@ -122,28 +113,22 @@ def register_examiner():
 def login():
     if "user_id" in session:
         return redirect(url_for("dashboard_redirect"))
-
     if request.method == "POST":
         email = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
-
         if not email or not password:
             flash("Email and password are required.", "error")
             return render_template("login.html")
-
         user = User.query.filter_by(email=email).first()
-
         if user is None or not user.check_password(password):
             flash("Invalid email or password.", "error")
             return render_template("login.html")
-
         if user.role == "examiner":
             profile = user.examiner_profile
             if profile is None or profile.approval_status != "Approved":
                 status = profile.approval_status if profile else "Pending"
                 flash(f"Examiner account not approved yet (status: {status}).", "error")
                 return render_template("login.html")
-
         session["user_id"] = user.id
         session["role"] = user.role
         session["name"] = user.name
@@ -158,9 +143,7 @@ def logout():
 
 @app.route("/dashboard")
 def dashboard_redirect():
-    if "user_id" not in session:
-        return redirect(url_for("login"))
-
+    if "user_id" not in session: return redirect(url_for("login"))
     role = session.get("role")
     if role == "admin": return redirect(url_for("admin_dashboard"))
     elif role == "examiner": return redirect(url_for("examiner_dashboard"))
@@ -169,56 +152,39 @@ def dashboard_redirect():
         session.clear()
         return redirect(url_for("login"))
 
-@app.route("/admin/dashboard")
-@role_required("admin")
-def admin_dashboard():
-    stats = {
-        "courses": Course.query.count(),
-        "exams": Examination.query.count(),
-        "examiners": User.query.filter_by(role="examiner").count(),
-        "students": User.query.filter_by(role="student").count(),
-        "slots": Slot.query.count(),
-        "bookings": Booking.query.count()
-    }
-    return render_template("admin_dashboard.html", name=session.get("name"), stats=stats)
-
-@app.route("/examiner/dashboard")
-@role_required("examiner")
-def examiner_dashboard():
-    return render_template("examiner_dashboard.html", name=session.get("name"))
-
-@app.route("/student/dashboard")
-@role_required("student")
-def student_dashboard():
-    return render_template("student_dashboard.html", name=session.get("name"))
-
 @app.route("/")
 def index():
     return redirect(url_for("dashboard_redirect"))
 
+# ==========================================
+# ADMIN ROUTES
+# ==========================================
+@app.route("/admin/dashboard")
+@role_required("admin")
+def admin_dashboard():
+    stats = {
+        "courses": Course.query.count(), "exams": Examination.query.count(),
+        "examiners": User.query.filter_by(role="examiner").count(), "students": User.query.filter_by(role="student").count(),
+        "slots": Slot.query.count(), "bookings": Booking.query.count()
+    }
+    return render_template("admin_dashboard.html", name=session.get("name"), stats=stats)
+
 @app.route("/admin/courses")
 @role_required("admin")
 def admin_courses():
-    courses = Course.query.all()
-    return render_template("admin_courses.html", courses=courses)
+    return render_template("admin_courses.html", courses=Course.query.all())
 
 @app.route("/admin/courses/add", methods=["GET", "POST"])
 @role_required("admin")
 def admin_course_add():
     if request.method == "POST":
         code = request.form.get("code", "").strip().upper()
-        name = request.form.get("name", "").strip()
-        description = request.form.get("description", "").strip()
-        status = request.form.get("status", "Active")
-
         if Course.query.filter_by(code=code).first():
             flash("Course code already exists.", "error")
             return render_template("admin_course_edit.html", course=None)
-
-        new_course = Course(code=code, name=name, description=description, status=status)
-        db.session.add(new_course)
+        db.session.add(Course(code=code, name=request.form.get("name", "").strip(), description=request.form.get("description", "").strip(), status=request.form.get("status", "Active")))
         db.session.commit()
-        flash("Course added successfully.", "success")
+        flash("Course added.", "success")
         return redirect(url_for("admin_courses"))
     return render_template("admin_course_edit.html", course=None)
 
@@ -231,9 +197,8 @@ def admin_course_edit(id):
         course.name = request.form.get("name", "").strip()
         course.description = request.form.get("description", "").strip()
         course.status = request.form.get("status", "Active")
-
         db.session.commit()
-        flash("Course updated successfully.", "success")
+        flash("Course updated.", "success")
         return redirect(url_for("admin_courses"))
     return render_template("admin_course_edit.html", course=course)
 
@@ -241,119 +206,83 @@ def admin_course_edit(id):
 @role_required("admin")
 def admin_course_delete(id):
     course = Course.query.get_or_404(id)
-    if course.examinations:
-        flash("Cannot delete course. It has examinations attached to it.", "error")
-        return redirect(url_for("admin_courses"))
-    db.session.delete(course)
-    db.session.commit()
-    flash("Course deleted successfully.", "success")
+    if course.examinations: flash("Cannot delete: exams attached.", "error")
+    else:
+        db.session.delete(course)
+        db.session.commit()
+        flash("Course deleted.", "success")
     return redirect(url_for("admin_courses"))
 
 @app.route("/admin/exams")
 @role_required("admin")
 def admin_exams():
-    exams = Examination.query.all()
-    return render_template("admin_exams.html", exams=exams)
+    return render_template("admin_exams.html", exams=Examination.query.all())
 
 @app.route("/admin/exams/add", methods=["GET", "POST"])
 @role_required("admin")
 def admin_exam_add():
-    courses = Course.query.all()
-    
     if request.method == "POST":
-        def parse_date(date_str):
-            return datetime.strptime(date_str, '%Y-%m-%d').date() if date_str else None
-
-        new_exam = Examination(
-            course_id=request.form.get("course_id"),
-            title=request.form.get("title", "").strip(),
-            description=request.form.get("description", "").strip(),
-            exam_type=request.form.get("exam_type"),
-            duration_minutes=request.form.get("duration_minutes") or None,
-            max_marks=request.form.get("max_marks") or None,
-            slot_creation_start=parse_date(request.form.get("slot_creation_start")),
-            slot_creation_end=parse_date(request.form.get("slot_creation_end")),
-            booking_start=parse_date(request.form.get("booking_start")),
-            booking_end=parse_date(request.form.get("booking_end")),
+        def parse_date(d): return datetime.strptime(d, '%Y-%m-%d').date() if d else None
+        exam = Examination(
+            course_id=request.form.get("course_id"), title=request.form.get("title", "").strip(),
+            description=request.form.get("description", "").strip(), exam_type=request.form.get("exam_type"),
+            duration_minutes=request.form.get("duration_minutes") or None, max_marks=request.form.get("max_marks") or None,
+            slot_creation_start=parse_date(request.form.get("slot_creation_start")), slot_creation_end=parse_date(request.form.get("slot_creation_end")),
+            booking_start=parse_date(request.form.get("booking_start")), booking_end=parse_date(request.form.get("booking_end")),
             status=request.form.get("status", "Draft")
         )
-        
-        db.session.add(new_exam)
+        db.session.add(exam)
         db.session.commit()
-        flash("Examination created successfully.", "success")
+        flash("Exam created.", "success")
         return redirect(url_for("admin_exams"))
-
-    return render_template("admin_exam_form.html", exam=None, courses=courses)
+    return render_template("admin_exam_form.html", exam=None, courses=Course.query.all())
 
 @app.route("/admin/exams/edit/<int:id>", methods=["GET", "POST"])
 @role_required("admin")
 def admin_exam_edit(id):
     exam = Examination.query.get_or_404(id)
-    courses = Course.query.all()
-
     if request.method == "POST":
-        def parse_date(date_str):
-            return datetime.strptime(date_str, '%Y-%m-%d').date() if date_str else None
-
+        def parse_date(d): return datetime.strptime(d, '%Y-%m-%d').date() if d else None
         exam.course_id = request.form.get("course_id")
         exam.title = request.form.get("title", "").strip()
         exam.description = request.form.get("description", "").strip()
         exam.exam_type = request.form.get("exam_type")
         exam.duration_minutes = request.form.get("duration_minutes") or None
         exam.max_marks = request.form.get("max_marks") or None
-        
         exam.slot_creation_start = parse_date(request.form.get("slot_creation_start"))
         exam.slot_creation_end = parse_date(request.form.get("slot_creation_end"))
         exam.booking_start = parse_date(request.form.get("booking_start"))
         exam.booking_end = parse_date(request.form.get("booking_end"))
-        
         exam.status = request.form.get("status", "Draft")
-
         db.session.commit()
-        flash("Examination updated successfully.", "success")
+        flash("Exam updated.", "success")
         return redirect(url_for("admin_exams"))
-
-    return render_template("admin_exam_form.html", exam=exam, courses=courses)
+    return render_template("admin_exam_form.html", exam=exam, courses=Course.query.all())
 
 @app.route("/admin/exams/delete/<int:id>", methods=["POST"])
 @role_required("admin")
 def admin_exam_delete(id):
     exam = Examination.query.get_or_404(id)
-    if exam.slots:
-        flash("Cannot delete exam. Slots have already been created for it.", "error")
-        return redirect(url_for("admin_exams"))
-
-    db.session.delete(exam)
-    db.session.commit()
-    flash("Examination deleted successfully.", "success")
+    if exam.slots: flash("Cannot delete: slots exist.", "error")
+    else:
+        db.session.delete(exam)
+        db.session.commit()
+        flash("Exam deleted.", "success")
     return redirect(url_for("admin_exams"))
 
 @app.route("/admin/exams/<int:exam_id>/rubrics")
 @role_required("admin")
 def admin_rubrics(exam_id):
-    exam = Examination.query.get_or_404(exam_id)
-    return render_template("admin_rubrics.html", exam=exam)
+    return render_template("admin_rubrics.html", exam=Examination.query.get_or_404(exam_id))
 
 @app.route("/admin/exams/<int:exam_id>/rubrics/add", methods=["GET", "POST"])
 @role_required("admin")
 def admin_rubric_add(exam_id):
     exam = Examination.query.get_or_404(exam_id)
     if request.method == "POST":
-        criterion = request.form.get("criterion", "").strip()
-        description = request.form.get("description", "").strip()
-        max_marks = request.form.get("max_marks")
-        weightage = request.form.get("weightage", 1.0)
-        
-        new_rubric = Rubric(
-            examination_id=exam.id,
-            criterion=criterion,
-            description=description,
-            max_marks=float(max_marks) if max_marks else 0.0,
-            weightage=float(weightage) if weightage else 1.0
-        )
-        db.session.add(new_rubric)
+        db.session.add(Rubric(examination_id=exam.id, criterion=request.form.get("criterion", "").strip(), description=request.form.get("description", "").strip(), max_marks=float(request.form.get("max_marks") or 0), weightage=float(request.form.get("weightage") or 1.0)))
         db.session.commit()
-        flash("Rubric added successfully.", "success")
+        flash("Rubric added.", "success")
         return redirect(url_for("admin_rubrics", exam_id=exam.id))
     return render_template("admin_rubric_edit.html", exam=exam, rubric=None)
 
@@ -361,19 +290,15 @@ def admin_rubric_add(exam_id):
 @role_required("admin")
 def admin_rubric_edit(id):
     rubric = Rubric.query.get_or_404(id)
-    exam = rubric.examination
     if request.method == "POST":
         rubric.criterion = request.form.get("criterion", "").strip()
         rubric.description = request.form.get("description", "").strip()
-        max_marks = request.form.get("max_marks")
-        weightage = request.form.get("weightage", 1.0)
-        
-        rubric.max_marks = float(max_marks) if max_marks else 0.0
-        rubric.weightage = float(weightage) if weightage else 1.0
+        rubric.max_marks = float(request.form.get("max_marks") or 0)
+        rubric.weightage = float(request.form.get("weightage") or 1.0)
         db.session.commit()
-        flash("Rubric updated successfully.", "success")
-        return redirect(url_for("admin_rubrics", exam_id=exam.id))
-    return render_template("admin_rubric_edit.html", exam=exam, rubric=rubric)
+        flash("Rubric updated.", "success")
+        return redirect(url_for("admin_rubrics", exam_id=rubric.examination_id))
+    return render_template("admin_rubric_edit.html", exam=rubric.examination, rubric=rubric)
 
 @app.route("/admin/rubrics/delete/<int:id>", methods=["POST"])
 @role_required("admin")
@@ -382,14 +307,13 @@ def admin_rubric_delete(id):
     exam_id = rubric.examination_id
     db.session.delete(rubric)
     db.session.commit()
-    flash("Rubric deleted successfully.", "success")
+    flash("Rubric deleted.", "success")
     return redirect(url_for("admin_rubrics", exam_id=exam_id))
 
 @app.route("/admin/examiners")
 @role_required("admin")
 def admin_examiners():
-    examiners = User.query.filter_by(role="examiner").all()
-    return render_template("admin_examiners.html", examiners=examiners)
+    return render_template("admin_examiners.html", examiners=User.query.filter_by(role="examiner").all())
 
 @app.route("/admin/examiners/approve/<int:id>", methods=["POST"])
 @role_required("admin")
@@ -414,74 +338,232 @@ def admin_examiner_deactivate(id):
 @app.route("/admin/students")
 @role_required("admin")
 def admin_students():
-    query = request.args.get("q", "")
-    if query:
-        students = User.query.filter_by(role="student").filter(
-            User.name.ilike(f"%{query}%") | User.email.ilike(f"%{query}%")
-        ).all()
-    else:
-        students = User.query.filter_by(role="student").all()
-    return render_template("admin_students.html", students=students, query=query)
+    q = request.args.get("q", "")
+    students = User.query.filter_by(role="student").filter(User.name.ilike(f"%{q}%") | User.email.ilike(f"%{q}%")).all() if q else User.query.filter_by(role="student").all()
+    return render_template("admin_students.html", students=students, query=q)
 
-# PHASE 4 & 5: SLOTS, BOOKINGS, OVERRIDES
 @app.route("/admin/slots")
 @role_required("admin")
 def admin_slots():
-    slots = Slot.query.all()
-    return render_template("admin_slots.html", slots=slots)
+    return render_template("admin_slots.html", slots=Slot.query.all())
 
 @app.route("/admin/bookings")
 @role_required("admin")
 def admin_bookings():
-    query = request.args.get("q", "")
-    if query:
-        bookings = Booking.query.join(User).filter(
-            User.name.ilike(f"%{query}%") | User.email.ilike(f"%{query}%")
-        ).all()
-    else:
-        bookings = Booking.query.all()
-    return render_template("admin_bookings.html", bookings=bookings, query=query)
+    q = request.args.get("q", "")
+    bookings = Booking.query.join(User).filter(User.name.ilike(f"%{q}%") | User.email.ilike(f"%{q}%")).all() if q else Booking.query.all()
+    return render_template("admin_bookings.html", bookings=bookings, query=q)
 
 @app.route("/admin/slots/<int:slot_id>/change-examiner", methods=["GET", "POST"])
 @role_required("admin")
 def admin_change_examiner(slot_id):
     slot = Slot.query.get_or_404(slot_id)
     if request.method == "POST":
-        new_examiner_id = request.form.get("examiner_profile_id")
-        slot.examiner_profile_id = new_examiner_id
+        slot.examiner_profile_id = request.form.get("examiner_profile_id")
         db.session.commit()
-        flash("Examiner changed successfully.", "success")
+        flash("Examiner changed.", "success")
         return redirect(url_for("admin_slots"))
-    
-    examiners = ExaminerProfile.query.filter_by(approval_status="Approved").all()
-    return render_template("admin_change_examiner.html", slot=slot, examiners=examiners)
+    return render_template("admin_change_examiner.html", slot=slot, examiners=ExaminerProfile.query.filter_by(approval_status="Approved").all())
 
 @app.route("/admin/bookings/<int:booking_id>/reschedule", methods=["GET", "POST"])
 @role_required("admin")
 def admin_reschedule(booking_id):
     booking = Booking.query.get_or_404(booking_id)
     if request.method == "POST":
-        new_slot_id = request.form.get("slot_id")
-        new_slot = Slot.query.get(new_slot_id)
-        
+        new_slot = Slot.query.get(request.form.get("slot_id"))
         if new_slot and new_slot.available_seats > 0:
-            old_slot = booking.slot
-            old_slot.available_seats += 1
-            old_slot.status = "Available"
-            
+            booking.slot.available_seats += 1
+            booking.slot.status = "Available"
             new_slot.available_seats -= 1
-            if new_slot.available_seats == 0:
-                new_slot.status = "Full"
-                
-            booking.slot_id = new_slot_id
+            if new_slot.available_seats == 0: new_slot.status = "Full"
+            booking.slot_id = new_slot.id
             db.session.commit()
-            flash("Booking rescheduled successfully.", "success")
+            flash("Booking rescheduled.", "success")
             return redirect(url_for("admin_bookings"))
-        else:
-            flash("Selected slot is full or invalid.", "error")
+        flash("Slot full or invalid.", "error")
+    return render_template("admin_reschedule.html", booking=booking, slots=Slot.query.filter(Slot.available_seats > 0).all())
 
-    available_slots = Slot.query.filter(Slot.available_seats > 0).all()
-    return render_template("admin_reschedule.html", booking=booking, slots=available_slots)
+
+# ==========================================
+# EXAMINER ROUTES (MILESTONE 4)
+# ==========================================
+@app.route("/examiner/dashboard")
+@role_required("examiner")
+def examiner_dashboard():
+    examiner = User.query.get(session["user_id"]).examiner_profile
+    assigned_exams = Examination.query.filter(Examination.examiners.contains(examiner)).all()
+    my_slots = Slot.query.filter_by(examiner_profile_id=examiner.id).all()
+    my_bookings = Booking.query.filter(Booking.slot_id.in_([s.id for s in my_slots])).all() if my_slots else []
+    stats = {
+        "exams": len(assigned_exams), "slots": len(my_slots),
+        "bookings": len(my_bookings), "pending": len([b for b in my_bookings if not b.evaluation])
+    }
+    return render_template("examiner_dashboard.html", name=session.get("name"), stats=stats, exams=assigned_exams)
+
+@app.route("/examiner/profile", methods=["GET", "POST"])
+@role_required("examiner")
+def examiner_profile():
+    profile = User.query.get(session["user_id"]).examiner_profile
+    if request.method == "POST":
+        profile.department = request.form.get("department", "").strip()
+        profile.contact = request.form.get("contact", "").strip()
+        db.session.commit()
+        flash("Profile updated.", "success")
+        return redirect(url_for("examiner_dashboard"))
+    return render_template("examiner_profile.html", profile=profile)
+
+@app.route("/examiner/exam/<int:exam_id>/slots")
+@role_required("examiner")
+def examiner_exam_slots(exam_id):
+    exam = Examination.query.get_or_404(exam_id)
+    examiner = User.query.get(session["user_id"]).examiner_profile
+    if examiner not in exam.examiners:
+        flash("Unauthorized.", "error")
+        return redirect(url_for("examiner_dashboard"))
+    slots = Slot.query.filter_by(examination_id=exam.id, examiner_profile_id=examiner.id).all()
+    return render_template("examiner_exam_slots.html", exam=exam, slots=slots, today=date.today())
+
+@app.route("/examiner/slot/add/<int:exam_id>", methods=["GET", "POST"])
+@role_required("examiner")
+def examiner_slot_add(exam_id):
+    exam = Examination.query.get_or_404(exam_id)
+    examiner = User.query.get(session["user_id"]).examiner_profile
+    
+    # Check Date Constraints
+    today = date.today()
+    if not (exam.slot_creation_start and exam.slot_creation_end and exam.slot_creation_start <= today <= exam.slot_creation_end):
+        flash("Slot creation is closed for this exam.", "error")
+        return redirect(url_for("examiner_exam_slots", exam_id=exam.id))
+
+    if request.method == "POST":
+        start = datetime.strptime(f"{request.form.get('date')} {request.form.get('start_time')}", '%Y-%m-%d %H:%M')
+        end = datetime.strptime(f"{request.form.get('date')} {request.form.get('end_time')}", '%Y-%m-%d %H:%M')
+        db.session.add(Slot(
+            examination_id=exam.id, examiner_profile_id=examiner.id,
+            start_time=start, end_time=end, capacity=int(request.form.get("capacity") or 1)
+        ))
+        db.session.commit()
+        flash("Slot created.", "success")
+        return redirect(url_for("examiner_exam_slots", exam_id=exam.id))
+    return render_template("examiner_slot_form.html", exam=exam, slot=None)
+
+@app.route("/examiner/slot/edit/<int:slot_id>", methods=["GET", "POST"])
+@role_required("examiner")
+def examiner_slot_edit(slot_id):
+    slot = Slot.query.get_or_404(slot_id)
+    examiner = User.query.get(session["user_id"]).examiner_profile
+    
+    if slot.examiner_profile_id != examiner.id:
+        flash("Unauthorized.", "error")
+        return redirect(url_for("examiner_dashboard"))
+
+    # Check Date Constraint: Must be BEFORE booking start
+    today = date.today()
+    if slot.examination.booking_start and today >= slot.examination.booking_start:
+        flash("Cannot edit slots after booking has started.", "error")
+        return redirect(url_for("examiner_exam_slots", exam_id=slot.examination_id))
+
+    if request.method == "POST":
+        slot.start_time = datetime.strptime(f"{request.form.get('date')} {request.form.get('start_time')}", '%Y-%m-%d %H:%M')
+        slot.end_time = datetime.strptime(f"{request.form.get('date')} {request.form.get('end_time')}", '%Y-%m-%d %H:%M')
+        slot.capacity = int(request.form.get("capacity") or 1)
+        # Reset available seats if capacity changes
+        slot.available_seats = slot.capacity - len([b for b in slot.bookings if b.status == "Booked"])
+        db.session.commit()
+        flash("Slot updated.", "success")
+        return redirect(url_for("examiner_exam_slots", exam_id=slot.examination_id))
+    return render_template("examiner_slot_form.html", exam=slot.examination, slot=slot)
+
+@app.route("/examiner/slot/delete/<int:slot_id>", methods=["POST"])
+@role_required("examiner")
+def examiner_slot_delete(slot_id):
+    slot = Slot.query.get_or_404(slot_id)
+    examiner = User.query.get(session["user_id"]).examiner_profile
+    if slot.examiner_profile_id != examiner.id:
+        flash("Unauthorized.", "error")
+        return redirect(url_for("examiner_dashboard"))
+
+    if slot.examination.booking_start and date.today() >= slot.examination.booking_start:
+        flash("Cannot delete slots after booking has started.", "error")
+    elif slot.bookings:
+        flash("Cannot delete slot with active bookings.", "error")
+    else:
+        db.session.delete(slot)
+        db.session.commit()
+        flash("Slot deleted.", "success")
+    return redirect(url_for("examiner_exam_slots", exam_id=slot.examination_id))
+
+@app.route("/examiner/slot/<int:slot_id>/students")
+@role_required("examiner")
+def examiner_slot_students(slot_id):
+    slot = Slot.query.get_or_404(slot_id)
+    examiner = User.query.get(session["user_id"]).examiner_profile
+    if slot.examiner_profile_id != examiner.id:
+        flash("Unauthorized.", "error")
+        return redirect(url_for("examiner_dashboard"))
+    return render_template("examiner_slot_students.html", slot=slot)
+
+@app.route("/examiner/evaluate/<int:booking_id>", methods=["GET", "POST"])
+@role_required("examiner")
+def examiner_evaluate(booking_id):
+    booking = Booking.query.get_or_404(booking_id)
+    examiner = User.query.get(session["user_id"]).examiner_profile
+    
+    if booking.slot.examiner_profile_id != examiner.id:
+        flash("Unauthorized.", "error")
+        return redirect(url_for("examiner_dashboard"))
+        
+    if request.method == "POST":
+        evaluation = Evaluation(
+            booking_id=booking.id,
+            total_marks=0,
+            remarks=request.form.get("overall_remarks", "").strip()
+        )
+        db.session.add(evaluation)
+        db.session.flush()
+
+        total = 0
+        for rubric in booking.slot.examination.rubrics:
+            marks = float(request.form.get(f"rubric_{rubric.id}") or 0)
+            total += marks
+            db.session.add(RubricScore(
+                evaluation_id=evaluation.id, rubric_id=rubric.id, marks_awarded=marks
+            ))
+        
+        evaluation.total_marks = total
+        booking.status = "Completed"
+        db.session.commit()
+        flash("Evaluation submitted.", "success")
+        return redirect(url_for("examiner_slot_students", slot_id=booking.slot_id))
+
+    return render_template("examiner_evaluate.html", booking=booking)
+
+@app.route("/student/dashboard")
+@role_required("student")
+def student_dashboard():
+    return render_template("student_dashboard.html", name=session.get("name"))
+@app.route("/admin/exams/<int:exam_id>/assign", methods=["GET", "POST"])
+@role_required("admin")
+def admin_exam_assign(exam_id):
+    exam = Examination.query.get_or_404(exam_id)
+    # Get all approved examiners
+    all_examiners = ExaminerProfile.query.filter_by(approval_status="Approved").all()
+    
+    if request.method == "POST":
+        # Clear existing assignments
+        exam.examiners = []
+        # Get all checked examiner IDs from the form
+        selected_ids = request.form.getlist("examiners")
+        for ex_id in selected_ids:
+            examiner = ExaminerProfile.query.get(ex_id)
+            if examiner:
+                exam.examiners.append(examiner)
+        
+        db.session.commit()
+        flash("Examiners assigned successfully.", "success")
+        return redirect(url_for("admin_exams"))
+
+    return render_template("admin_exam_assign.html", exam=exam, all_examiners=all_examiners)
 
 if __name__ == "__main__":
     app.run(debug=True)

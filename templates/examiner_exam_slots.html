@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Slots for: {{ exam.title }}</h2>
+    <a href="{{ url_for('examiner_dashboard') }}" class="btn btn-secondary">Back</a>
+</div>
+
+{% if exam.slot_creation_start and exam.slot_creation_end and exam.slot_creation_start <= today <= exam.slot_creation_end %}
+    <div class="alert alert-success">Slot creation is currently OPEN. <a href="{{ url_for('examiner_slot_add', exam_id=exam.id) }}" class="btn btn-sm btn-primary ms-3">+ Create Slot</a></div>
+{% else %}
+    <div class="alert alert-warning">Slot creation is CLOSED. (Window: {{ exam.slot_creation_start }} to {{ exam.slot_creation_end }})</div>
+{% endif %}
+
+<table class="table table-bordered">
+    <thead class="table-dark">
+        <tr><th>Date</th><th>Time</th><th>Capacity</th><th>Seats Left</th><th>Actions</th></tr>
+    </thead>
+    <tbody>
+        {% for slot in slots %}
+        <tr>
+            <td>{{ slot.start_time.strftime('%Y-%m-%d') }}</td>
+            <td>{{ slot.start_time.strftime('%H:%M') }} - {{ slot.end_time.strftime('%H:%M') }}</td>
+            <td>{{ slot.capacity }}</td>
+            <td>{{ slot.available_seats }}</td>
+            <td>
+                <a href="{{ url_for('examiner_slot_students', slot_id=slot.id) }}" class="btn btn-sm btn-info text-white">View Students</a>
+                {% if not exam.booking_start or today < exam.booking_start %}
+                    <a href="{{ url_for('examiner_slot_edit', slot_id=slot.id) }}" class="btn btn-sm btn-warning">Edit</a>
+                    <form action="{{ url_for('examiner_slot_delete', slot_id=slot.id) }}" method="POST" class="d-inline">
+                        <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Delete slot?')">Delete</button>
+                    </form>
+                {% endif %}
+            </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="text-center">No slots created.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

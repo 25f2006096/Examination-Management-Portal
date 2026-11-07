@@ -1,15 +1,41 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="row justify-content-center mt-5">
-    <div class="col-md-8 col-lg-6">
-        <div class="card shadow-sm border-0">
-            <div class="card-body p-5 text-center">
-                <h2 class="mb-3">Examiner Dashboard</h2>
-                <p class="lead mb-4">Welcome, <strong>{{ name }}</strong>.</p>
-                <a href="{{ url_for('logout') }}" class="btn btn-outline-danger">Logout</a>
-            </div>
-        </div>
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Examiner Dashboard</h2>
+    <div>
+        <a href="{{ url_for('examiner_profile') }}" class="btn btn-outline-primary btn-sm">Update Profile</a>
+        <a href="{{ url_for('logout') }}" class="btn btn-outline-danger btn-sm">Logout</a>
     </div>
 </div>
+
+<p class="lead mb-4">Welcome, <strong>{{ name }}</strong>.</p>
+
+<div class="row row-cols-1 row-cols-md-4 g-3 mb-5">
+    <div class="col"><div class="card shadow-sm border text-center py-4"><h1 class="fw-bold">{{ stats.exams }}</h1><span class="text-muted">Assigned Exams</span></div></div>
+    <div class="col"><div class="card shadow-sm border text-center py-4"><h1 class="fw-bold">{{ stats.slots }}</h1><span class="text-muted">Slots Created</span></div></div>
+    <div class="col"><div class="card shadow-sm border text-center py-4"><h1 class="fw-bold">{{ stats.bookings }}</h1><span class="text-muted">Students Booked</span></div></div>
+    <div class="col"><div class="card shadow-sm border text-center py-4"><h1 class="fw-bold">{{ stats.pending }}</h1><span class="text-muted">Pending Evals</span></div></div>
+</div>
+
+<h4 class="mb-3">My Assigned Examinations</h4>
+<table class="table table-bordered table-striped">
+    <thead class="table-dark">
+        <tr><th>Exam Title</th><th>Course</th><th>Status</th><th>Actions</th></tr>
+    </thead>
+    <tbody>
+        {% for exam in exams %}
+        <tr>
+            <td>{{ exam.title }}</td>
+            <td>{{ exam.course.code }}</td>
+            <td><span class="badge bg-info text-dark">{{ exam.status }}</span></td>
+            <td>
+                <a href="{{ url_for('examiner_exam_slots', exam_id=exam.id) }}" class="btn btn-sm btn-primary">Manage Slots</a>
+            </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="text-center">No exams assigned.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
 {% endblock %}
