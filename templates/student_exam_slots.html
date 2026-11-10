@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Slots for: {{ exam.title }}</h2>
+    <a href="{{ url_for('student_exams') }}" class="btn btn-secondary">Back to Exams</a>
+</div>
+
+{% if existing_booking %}
+    <div class="alert alert-success">
+        <strong>You have already booked a slot for this exam.</strong> 
+        (Time: {{ existing_booking.slot.start_time.strftime('%Y-%m-%d %H:%M') }})
+    </div>
+{% elif not (exam.booking_start and exam.booking_end and exam.booking_start <= today <= exam.booking_end) %}
+    <div class="alert alert-warning">
+        Booking is currently CLOSED. (Window: {{ exam.booking_start }} to {{ exam.booking_end }})
+    </div>
+{% endif %}
+
+<table class="table table-bordered">
+    <thead class="table-dark">
+        <tr>
+            <th>Date</th>
+            <th>Time</th>
+            <th>Examiner</th>
+            <th>Seats Left</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for slot in slots %}
+        <tr>
+            <td>{{ slot.start_time.strftime('%Y-%m-%d') }}</td>
+            <td>{{ slot.start_time.strftime('%H:%M') }} - {{ slot.end_time.strftime('%H:%M') }}</td>
+            <td>{{ slot.examiner.user.name }}</td>
+            <td>{{ slot.available_seats }} / {{ slot.capacity }}</td>
+            <td>
+                {% if existing_booking %}
+                    <button class="btn btn-sm btn-secondary" disabled>Already Booked</button>
+                {% elif exam.booking_start and exam.booking_end and exam.booking_start <= today <= exam.booking_end %}
+                    <form action="{{ url_for('student_book_slot', slot_id=slot.id) }}" method="POST">
+                        <button type="submit" class="btn btn-sm btn-success">Book Slot</button>
+                    </form>
+                {% else %}
+                    <button class="btn btn-sm btn-secondary" disabled>Closed</button>
+                {% endif %}
+            </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="text-center">No available slots found.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

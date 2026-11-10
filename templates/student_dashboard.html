@@ -1,15 +1,63 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="row justify-content-center mt-5">
-    <div class="col-md-8 col-lg-6">
-        <div class="card shadow-sm border-0">
-            <div class="card-body p-5 text-center">
-                <h2 class="mb-3">Student Dashboard</h2>
-                <p class="lead mb-4">Welcome, <strong>{{ name }}</strong>.</p>
-                <a href="{{ url_for('logout') }}" class="btn btn-outline-danger">Logout</a>
-            </div>
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Student Dashboard</h2>
+    <div>
+        <a href="{{ url_for('student_profile') }}" class="btn btn-outline-primary btn-sm">Update Profile</a>
+        <a href="{{ url_for('logout') }}" class="btn btn-outline-danger btn-sm">Logout</a>
+    </div>
+</div>
+
+<p class="lead mb-4">Welcome, <strong>{{ name }}</strong>.</p>
+
+<div class="d-flex flex-wrap gap-2 mb-4">
+    <a href="{{ url_for('student_exams') }}" class="btn btn-dark">Browse Exams</a>
+    <a href="{{ url_for('student_bookings') }}" class="btn btn-outline-secondary">My Bookings</a>
+</div>
+
+<div class="row row-cols-1 row-cols-md-2 g-3 mb-5">
+    <div class="col">
+        <div class="card shadow-sm border text-center py-4 h-100">
+            <h1 class="fw-bold mb-2">{{ stats.total_bookings }}</h1>
+            <span class="text-muted">Total Bookings</span>
+        </div>
+    </div>
+    <div class="col">
+        <div class="card shadow-sm border text-center py-4 h-100">
+            <h1 class="fw-bold mb-2">{{ stats.upcoming }}</h1>
+            <span class="text-muted">Upcoming Exams</span>
         </div>
     </div>
 </div>
+
+<h4 class="mb-3">My Upcoming Exams</h4>
+<table class="table table-bordered table-striped">
+    <thead class="table-dark">
+        <tr>
+            <th>Exam Title</th>
+            <th>Course</th>
+            <th>Date & Time</th>
+            <th>Examiner</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for bk in upcoming %}
+        <tr>
+            <td>{{ bk.slot.examination.title }}</td>
+            <td>{{ bk.slot.examination.course.code }}</td>
+            <td>{{ bk.slot.start_time.strftime('%Y-%m-%d %H:%M') }}</td>
+            <td>{{ bk.slot.examiner.user.name }}</td>
+            <td>
+                <form action="{{ url_for('student_cancel_booking', booking_id=bk.id) }}" method="POST">
+                    <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Are you sure you want to cancel?')">Cancel</button>
+                </form>
+            </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="text-center">You have no upcoming exams. Go to "Browse Exams" to book a slot!</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
 {% endblock %}

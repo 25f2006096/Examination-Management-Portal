@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>My Booking History</h2>
+    <a href="{{ url_for('student_dashboard') }}" class="btn btn-secondary">Back to Dashboard</a>
+</div>
+
+<table class="table table-bordered">
+    <thead class="table-dark">
+        <tr>
+            <th>Exam</th>
+            <th>Slot Date & Time</th>
+            <th>Booking Status</th>
+            <th>Results / Feedback</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for bk in bookings %}
+        <tr>
+            <td>{{ bk.slot.examination.title }}</td>
+            <td>{{ bk.slot.start_time.strftime('%Y-%m-%d %H:%M') }}</td>
+            <td>
+                <span class="badge bg-{{ 'success' if bk.status == 'Completed' else 'danger' if bk.status == 'Cancelled' else 'primary' }}">
+                    {{ bk.status }}
+                </span>
+            </td>
+            <td>
+                <!-- Only show results if the exam is completed AND Admin published results -->
+                {% if bk.status == 'Completed' and bk.slot.examination.results_published %}
+                    {% if bk.evaluation %}
+                        <strong>Marks: {{ bk.evaluation.total_marks }} / {{ bk.slot.examination.max_marks }}</strong><br>
+                        <small class="text-muted"><em>"{{ bk.evaluation.remarks or 'No remarks.' }}"</em></small>
+                    {% else %}
+                        <span class="text-warning">Evaluation pending by Examiner.</span>
+                    {% endif %}
+                {% else %}
+                    <span class="text-muted">Not published yet.</span>
+                {% endif %}
+            </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="text-center">You have no booking history.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

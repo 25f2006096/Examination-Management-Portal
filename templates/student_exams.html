@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Available Examinations</h2>
+    <a href="{{ url_for('student_dashboard') }}" class="btn btn-secondary">Back to Dashboard</a>
+</div>
+
+<form method="GET" class="d-flex gap-2 mb-4">
+    <input type="text" name="q" value="{{ query }}" class="form-control" placeholder="Search by exam title...">
+    <button type="submit" class="btn btn-primary">Search</button>
+</form>
+
+<table class="table table-bordered table-striped">
+    <thead class="table-dark">
+        <tr>
+            <th>Exam Title</th>
+            <th>Course</th>
+            <th>Type</th>
+            <th>Status</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for exam in exams %}
+        <tr>
+            <td>{{ exam.title }}</td>
+            <td>{{ exam.course.code }}</td>
+            <td>{{ exam.exam_type }}</td>
+            <td><span class="badge bg-info text-dark">{{ exam.status }}</span></td>
+            <td>
+                <a href="{{ url_for('student_exam_slots', exam_id=exam.id) }}" class="btn btn-sm btn-primary">View Slots</a>
+            </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="text-center">No exams found.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

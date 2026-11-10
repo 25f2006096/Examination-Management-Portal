@@ -20,6 +20,7 @@
             <th>Title</th>
             <th>Course</th>
             <th>Status</th>
+            <th>Results Published?</th>
             <th>Actions</th>
         </tr>
     </thead>
@@ -30,17 +31,28 @@
             <td>{{ exam.course.code }}</td>
             <td><span class="badge bg-info text-dark">{{ exam.status }}</span></td>
             <td>
+                <span class="badge bg-{{ 'success' if exam.results_published else 'secondary' }}">
+                    {{ 'Yes' if exam.results_published else 'No' }}
+                </span>
+            </td>
+            <td>
                 <a href="{{ url_for('admin_exam_edit', id=exam.id) }}" class="btn btn-sm btn-warning">Edit</a>
                 <a href="{{ url_for('admin_rubrics', exam_id=exam.id) }}" class="btn btn-sm btn-info text-white">Rubrics</a>
-                <!-- ADDED ASSIGN BUTTON HERE -->
                 <a href="{{ url_for('admin_exam_assign', exam_id=exam.id) }}" class="btn btn-sm btn-secondary">Assign</a>
+                
+                <form action="{{ url_for('admin_exam_publish', exam_id=exam.id) }}" method="POST" class="d-inline">
+                    <button type="submit" class="btn btn-sm btn-{{ 'dark' if exam.results_published else 'success' }}">
+                        {{ 'Unpublish' if exam.results_published else 'Publish Results' }}
+                    </button>
+                </form>
+
                 <form action="{{ url_for('admin_exam_delete', id=exam.id) }}" method="POST" class="d-inline">
                     <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Delete this exam?')">Delete</button>
                 </form>
             </td>
         </tr>
         {% else %}
-        <tr><td colspan="4" class="text-center">No exams found.</td></tr>
+        <tr><td colspan="5" class="text-center">No exams found.</td></tr>
         {% endfor %}
     </tbody>
 </table>
